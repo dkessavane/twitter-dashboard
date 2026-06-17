@@ -14,20 +14,20 @@ Real-time Twitter/X trending hashtag tracker with sentiment analysis, 24h charts
 ┌──────────────────────────────────────────────────────────┐
 │                    Oracle Cloud VPS                      │
 │                                                          │
-│  ┌──────────┐   every hour    ┌────────────────────┐     │
-│  │ APScheduler│ ───────────► │ Nitter scraper      │     │
-│  └──────────┘                └────────┬───────────┘     │
+│  ┌───────────┐   every hour   ┌────────────────────┐     │
+│  │APScheduler│ ───────────► │ Nitter scraper       │     │
+│  └───────────┘                └────────┬───────────┘     │
 │                                       │                  │
-│                              ┌────────▼───────────┐     │
-│                              │ PostgreSQL          │     │
-│                              └────────┬───────────┘     │
+│                              ┌────────▼───────────┐      │
+│                              │ PostgreSQL         │      │
+│                              └────────┬───────────┘      │
 │                                       │                  │
 │  ┌──────────────────────────────────── ▼ ─────────────┐  │
-│  │  Flask API  /api/trends  /api/sentiment /api/history│  │
-│  └──────────────────────────────────────────────────── ┘  │
+│  │ Flask API  /api/trends  /api/sentiment /api/history│  │
+│  └────────────────────────────────────────────────────┘  │
 │                       │                                  │
 │              ┌────────▼────────┐                         │
-│              │ Chart.js frontend│                        │
+│              │Chart.js frontend│                         │
 │              └─────────────────┘                         │
 │                                                          │
 │  ┌──────────────────────────────────────────────────┐    │
@@ -51,7 +51,7 @@ GitHub push → Actions: test → build → push Docker Hub → SSH deploy
 ## Local setup
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/twitter-dashboard
+git clone https://github.com/dkessavane/twitter-dashboard
 cd twitter-dashboard
 cp .env.example .env          # edit credentials if needed
 docker compose up --build
