@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twitter Trends Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f1117; color: #e1e4e8; min-height: 100vh; }
+    header { background: #161b22; border-bottom: 1px solid #30363d; padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem; }
+    header h1 { font-size: 1.25rem; font-weight: 700; }
+    #last-update { margin-left: auto; font-size: 0.8rem; color: #8b949e; }
+    main { max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem; display: grid; gap: 1.5rem; grid-template-columns: 1fr 1fr; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 1.25rem; }
+    .card h2 { font-size: 0.95rem; font-weight: 600; color: #8b949e; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem; }
+    .full-width { grid-column: 1 / -1; }
+    /* Trend list */
+    #trend-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+    .trend-item { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.9rem; background: #0d1117; border-radius: 6px; }
+    .trend-item .tag { font-weight: 600; font-size: 0.95rem; }
+    .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .positive { background: #1a3c2a; color: #3fb950; }
+    .negative { background: #3c1a1a; color: #f85149; }
+    .neutral  { background: #1e2a3a; color: #79c0ff; }
+    /* Chart */
+    #chart-container { position: relative; height: 260px; }
+    select { background: #0d1117; border: 1px solid #30363d; color: #e1e4e8; border-radius: 6px; padding: 0.35rem 0.6rem; font-size: 0.85rem; margin-bottom: 0.75rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="#1d9bf0"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.835L1.254 2.25H8.08l4.253 5.622 5.911-5.622Zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+    <h1>Twitter Trends Dashboard</h1>
+    <span id="last-update">Loading…</span>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>Trending Now</h2>
+      <ul id="trend-list"><li style="color:#8b949e">Loading…</li></ul>
+    </div>
+
+    <div class="card full-width">
+      <h2>24h Volume History</h2>
+      <select id="hashtag-select"><option value="">Select a hashtag</option></select>
+      <div id="chart-container"><canvas id="trendChart"></canvas></div>
+    </div>
+  </main>
+
+  <script>
+    let chart = null;
+
+    async function loadTrends() {
+      const [trendsRes, sentimentRes] = await Promise.all([
+        fetch("/api/trends"),
+        fetch("/api/sentiment"),
+      ]);
+      const trends = await trendsRes.json();
+      const sentiments = await sentimentRes.json();
+
+      const sentMap = Object.fromEntries(sentiments.map(s => [s.hashtag, s]));
+
+      // Deduplicate: keep latest entry per hashtag
+      const seen = new Set();
+      const unique = [];
+      for (const t of trends) {
+        if (!seen.has(t.hashtag)) { seen.add(t.hashtag); unique.push(t); }
+        if (unique.length >= 10) break;
+      }
+
+      const list = document.getElementById("trend-list");
+      list.innerHTML = "";
+      const select = document.getElementById("hashtag-select");
+      const current = select.value;
+      select.innerHTML = '<option value="">Select a hashtag</option>';
+
+      for (const t of unique) {
+        const s = sentMap[t.hashtag] || {};
+        const label = s.sentiment || "neutral";
+        const li = document.createElement("li");
+        li.className = "trend-item";
+        li.innerHTML = `<span class="tag">${t.hashtag}</span><span class="badge ${label}">${label}</span>`;
+        li.style.cursor = "pointer";
+        li.addEventListener("click", () => { select.value = t.hashtag; loadHistory(t.hashtag); });
+        list.appendChild(li);
+
+        const opt = document.createElement("option");
+        opt.value = t.hashtag;
+        opt.textContent = t.hashtag;
+        select.appendChild(opt);
+      }
+
+      if (current && [...select.options].some(o => o.value === current)) {
+        select.value = current;
+      }
+
+      document.getElementById("last-update").textContent =
+        "Updated " + new Date().toLocaleTimeString();
+    }
+
+    async function loadHistory(hashtag) {
+      if (!hashtag) return;
+      const res = await fetch(`/api/history/${encodeURIComponent(hashtag)}`);
+      const data = await res.json();
+
+      const labels = data.map(d => new Date(d.fetched_at).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}));
+      const counts = data.map(d => d.tweet_count);
+
+      if (chart) chart.destroy();
+      chart = new Chart(document.getElementById("trendChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: hashtag,
+            data: counts,
+            borderColor: "#1d9bf0",
+            backgroundColor: "rgba(29,155,240,0.1)",
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#8b949e" }, grid: { color: "#21262d" } },
+            y: { ticks: { color: "#8b949e" }, grid: { color: "#21262d" }, beginAtZero: true },
+          },
+        },
+      });
+    }
+
+    document.getElementById("hashtag-select").addEventListener("change", e => loadHistory(e.target.value));
+
+    loadTrends();
+    setInterval(loadTrends, 60_000);
+  </script>
+</body>
+</html>

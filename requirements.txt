@@ -1,0 +1,9 @@
+flask==3.0.3
+psycopg2-binary==2.9.9
+requests==2.32.3
+vaderSentiment==3.3.2
+apscheduler==3.10.4
+python-dotenv==1.0.1
+gunicorn==22.0.0
+slack-sdk==3.31.0
+pytest==8.2.2
