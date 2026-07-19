@@ -1,8 +1,8 @@
 # Twitter Trends Dashboard
 
-![CI](https://github.com/YOUR_USERNAME/twitter-dashboard/actions/workflows/deploy.yml/badge.svg)
+![CI](https://github.com/dkessavane/twitter-dashboard/actions/workflows/deploy.yml/badge.svg)
 
-Real-time Twitter/X trending hashtag tracker with sentiment analysis, 24h charts, and Slack spike alerts — deployed automatically via GitHub Actions on an Oracle Cloud free-tier VPS.
+Real-time Twitter/X trending hashtag tracker with sentiment analysis, 24h charts, and Slack spike alerts - deployed automatically via GitHub Actions on an Oracle Cloud free-tier VPS.
 
 ## Screenshot
 
@@ -57,7 +57,7 @@ cp .env.example .env          # edit credentials if needed
 docker compose up --build
 ```
 
-Open http://localhost:5000
+Open `http://localhost:5000`
 
 ## Running tests
 
@@ -65,6 +65,29 @@ Open http://localhost:5000
 pip install -r requirements.txt
 pytest tests/ -v
 ```
+
+## Importing reviewed X exports
+
+If you already review X/Twitter posts through Xquik or TweetClaw, export the
+approved posts as CSV, JSON, JSONL, or NDJSON and import them into the existing
+trend and sentiment tables:
+
+```bash
+python app/tweetclaw_import.py path/to/tweetclaw-export.jsonl
+```
+
+The importer reads common text fields such as `text`, `full_text`, `content`,
+and `tweet_text`, extracts hashtags from either a hashtag column or the post
+text, runs the existing VADER sentiment scoring, and stores one summary row per
+hashtag. Posts without hashtags are grouped under `#imported` so the dashboard
+still shows the reviewed source volume.
+
+See the [Xquik MCP documentation](https://docs.xquik.com/mcp/overview) and
+[TweetClaw source](https://github.com/Xquik-dev/tweetclaw) for export and setup
+details.
+
+Xquik is an independent third-party service. Not affiliated with X Corp.
+"Twitter" and "X" are trademarks of X Corp.
 
 ## GitHub Actions secrets required
 
